@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign off Jennifer's week</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1716);--ink:light-dark(#122321,#e9f1ef);--mut:light-dark(#5b6d6a,#9fb2ae);--line:light-dark(#e3e9e7,#22302e);--card:light-dark(#f4f7f6,#14201f);--band:#0f3d3a;--wa:#25d366;--c:#0f3d3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif}
+header{background:var(--band);color:#fff;padding:28px max(5vw,16px) 24px;border-bottom:6px solid var(--c)}
+h1{font-size:clamp(26px,6vw,38px);line-height:1.1;margin:0 0 6px;font-weight:800}
+header p{margin:0;color:#bfe0d9}
+main{max-width:620px;margin:0 auto;padding:22px max(4vw,16px) 48px}
+label{display:block;font-size:14px;color:var(--mut);margin-top:16px}
+input{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+.quote{background:var(--card);border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px}
+.pad{position:relative;margin-top:6px;border:2px dashed var(--mut);border-radius:14px;background:#fff;aspect-ratio:5/2;touch-action:none}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.pad em{position:absolute;left:14px;bottom:8px;color:#8a9a97;font-size:13px;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border-radius:12px;border:0;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;background:var(--card);color:var(--ink)}
+.btn.pri{background:var(--c);color:#fff;flex:1}.btn.wa{background:var(--wa);color:#062e16;width:100%;margin-top:16px}
+.btn:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.done{background:var(--card);border-radius:16px;padding:18px;margin-top:8px;text-align:center}
+.done svg{background:#fff;border-radius:12px;width:100%;max-width:300px;height:auto}
+.meta{color:var(--mut);font-size:14px}
+.err{background:#fde8e4;color:#6b1d10;border-radius:12px;padding:14px}
+</style>
+</head>
+<body>
+<header id="hd"><h1>Sign off Jennifer's week</h1><p>Loading…</p></header>
+<main id="main"></main>
+<script>
+{
+const TRACKER = 'https://claude.ai/artifact/JrWL1uMKU14JggCCe8ZvUE';
+const SECS = [{k:'vol',name:'Volunteering',c:'#e8743b'},{k:'phy',name:'Physical',c:'#a3b81a'},{k:'ski',name:'Skills',c:'#3f6fd8'}];
+const B32 = '0123456789abcdefghijklmnopqrstuv';
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const parse = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y,(m||1)-1,d||1); };
+const fmtL = d => d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const waNum = p => { let d = String(p||'').replace(/\D/g,''); if(d.startsWith('00')) d = d.slice(2); else if(d.startsWith('0')) d = '44'+d.slice(1); return d; };
+const first = n => String(n||'').trim().split(/\s+/)[0] || '';
+const main = document.getElementById('main'), hd = document.getElementById('hd');
+
+function b32(bytes){ let out='', buf=0, bits=0; for(const b of bytes){ buf=(buf<<8)|b; bits+=8; while(bits>=5){ out+=B32[(buf>>(bits-5))&31]; bits-=5; } buf&=255; } if(bits>0) out+=B32[(buf<<(5-bits))&31]; return out; }
+
+let P = null;
+try{
+  const h = location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');
+  const raw = atob(h + '==='.slice((h.length+3)%4));
+  P = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, c=>c.charCodeAt(0))));
+  if(!SECS.some(s=>s.k===P.k) || !(P.i>=0)) P = null;
+}catch(e){ P = null; }
+
+if(!P){
+  hd.querySelector('p').textContent = 'This link is missing its details.';
+  main.innerHTML = '<p class="err">Please open the link exactly as Jennifer sent it on WhatsApp.</p>';
+} else {
+  const s = SECS.find(x=>x.k===P.k);
+  document.documentElement.style.setProperty('--c', s.c);
+  hd.querySelector('p').textContent = `${s.name}: ${P.a||''} · week ${P.i+1} · ${fmtL(parse(P.d))}, 1 hour`;
+  main.innerHTML = `<label>What Jennifer did</label><div class="quote">${esc(P.s || 'No summary written.')}</div>
+    <label for="nm">Your name</label><input id="nm" value="${esc(P.m||'')}" autocomplete="name">
+    <label>Sign below with your finger</label><div class="pad"><canvas id="pad"></canvas><em>Sign here</em></div>
+    <div class="row"><button class="btn" id="clr">Clear</button><button class="btn pri" id="go">Sign off week ${P.i+1}</button></div>
+    <p class="meta">Nothing is stored on this page. Your signature goes back to Jennifer through WhatsApp.</p>`;
+  const cv = document.getElementById('pad'), ctx = cv.getContext('2d'), em = cv.parentNode.querySelector('em');
+  let strokes = [], down = false;
+  const draw = () => { ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.setTransform(cv.width/300,0,0,cv.height/120,0,0);
+    ctx.strokeStyle='#14213d'; ctx.lineWidth=2.6; ctx.lineCap='round'; ctx.lineJoin='round';
+    for(const st of strokes){ ctx.beginPath(); st.forEach((p,n)=>n?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); if(st.length===1) ctx.lineTo(st[0][0]+.1,st[0][1]); ctx.stroke(); } };
+  const size = () => { const r = cv.getBoundingClientRect(), dp = devicePixelRatio||1; cv.width=r.width*dp; cv.height=r.height*dp; draw(); };
+  const ro = new ResizeObserver(size); ro.observe(cv);
+  const pt = ev => { const r = cv.getBoundingClientRect(); return [Math.max(0,Math.min(299,Math.round((ev.clientX-r.left)/r.width*300))), Math.max(0,Math.min(119,Math.round((ev.clientY-r.top)/r.height*120)))]; };
+  cv.addEventListener('pointerdown', ev=>{ down=true; cv.setPointerCapture(ev.pointerId); strokes.push([pt(ev)]); em.style.display='none'; draw(); });
+  cv.addEventListener('pointermove', ev=>{ if(!down) return; const p = pt(ev), st = strokes[strokes.length-1], q = st[st.length-1]; if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])>=2){ st.push(p); draw(); } });
+  cv.addEventListener('pointerup', ()=>down=false); cv.addEventListener('pointercancel', ()=>down=false);
+  document.getElementById('clr').onclick = () => { strokes=[]; em.style.display=''; draw(); };
+  document.getElementById('go').onclick = () => {
+    const name = document.getElementById('nm').value.trim();
+    if(!strokes.length){ alert('Please sign in the box first.'); return; }
+    if(!name){ alert('Please add your name.'); return; }
+    const today = new Date(), base = new Date(2026,0,1);
+    const days = Math.round((new Date(today.getFullYear(),today.getMonth(),today.getDate()) - base)/864e5);
+    const nb = Array.from(new TextEncoder().encode(name.slice(0,60))).slice(0,120);
+    const bytes = [1, SECS.findIndex(x=>x.k===P.k), P.i, (days>>8)&255, days&255, nb.length, ...nb];
+    for(const st of strokes){ for(const [x,y] of st){ const v=(x<<7)|y; bytes.push(v>>8, v&255); } bytes.push(255,255); }
+    const code = 's-' + b32(bytes);
+    const text = `Hi Jennifer, I've signed off your ${s.name} (${P.a||''}) for week ${P.i+1}, ${fmtL(parse(P.d))}. Well done!\n\nTap to add my signature to your record:\n${TRACKER}#${code}\n\n${name}`;
+    const path = strokes.map(st=>'M'+st.map(p=>p[0]+' '+p[1]).join(' L')).join(' ');
+    main.innerHTML = `<div class="done"><h2 style="margin:0 0 10px">Signed, thank you</h2>
+      <svg viewBox="0 0 300 120"><path d="${path}" fill="none" stroke="#14213d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p class="meta">${esc(name)} · ${fmtL(today)}</p>
+      <a class="btn wa" id="wa" target="_blank" rel="noopener">Send it back to Jennifer on WhatsApp</a></div>
+      <p class="meta">This last step matters: the signature only reaches Jennifer's record when you send this message.</p>`;
+    document.getElementById('wa').href = 'https://wa.me/' + waNum(P.j) + '?text=' + encodeURIComponent(text);
+  };
+}
+}
+</script>
+</body>
+</html>
